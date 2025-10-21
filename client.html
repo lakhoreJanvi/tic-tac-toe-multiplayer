@@ -1,0 +1,569 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TicTacToe - Multiplayer</title>
+
+  <style>
+    :root {
+      --primary: #5B4B8A; 
+      --accent: #8D77F1;
+      --bg: #F9F9FF;
+      --text: #333;
+      --win: #54C571;
+      --lose: #E74C3C;
+      --draw: #F1C40F;
+      --card-bg: #fff;
+      --active: #6E5BE3;
+    }
+
+    body {
+      font-family: "Poppins", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-top: 20px;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+    #controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 15px;
+      background: var(--card-bg);
+      padding: 15px 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    input {
+      padding: 10px 14px;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 200px;
+    }
+
+    input:focus { border-color: var(--primary); }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    button:hover { background-color: var(--accent); transform: translateY(-1px); }
+
+    button.active {
+      background-color: var(--active);
+      transform: scale(0.97);
+      box-shadow: 0 0 0 3px rgba(109, 91, 230, 0.2);
+    }
+
+    #info, #status {
+      margin-top: 20px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .cell {
+      width: 100px;
+      height: 100px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: bold;
+      color: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .cell:hover { background: var(--bg); transform: translateY(-2px); }
+    .cell.filled { background: #EDEAFF; cursor: default; }
+
+    #leaderboardModal, #findingModal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .leaderboard-card, .finding-card {
+      background: var(--card-bg);
+      width: 90%;
+      max-width: 400px;
+      border-radius: 12px;
+      padding: 25px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      text-align: center;
+      animation: slideUp 0.3s ease;
+      overflow: hidden;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .spinner {
+      margin: 20px auto;
+      width: 40px;
+      height: 40px;
+      border: 4px solid #ccc;
+      border-top: 4px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .leaderboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .leaderboard-header h3 {
+      margin: 0;
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--accent);
+      transition: color 0.2s;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 14px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td { padding: 10px 8px; border-bottom: 1px solid #eee; }
+    th { background: var(--accent); color: white; font-weight: 600; }
+    tr:nth-child(even) { background: #f7f5ff; }
+    tr:hover { background: #f1eaff; }
+    .rank { font-weight: bold; color: var(--accent); }
+
+    .finding-card p {
+      margin-bottom: 20px;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .cancel-btn {
+      background: var(--lose);
+      color: white;
+      padding: 8px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .cancel-btn:hover { 
+      color: var(--lose);
+     }
+
+    @media (max-width: 480px) {
+      #board { grid-template-columns: repeat(3, 80px); gap: 8px; }
+      .cell { width: 80px; height: 80px; font-size: 28px; }
+      input { width: 160px; }
+      .leaderboard-card, .finding-card { width: 95%; padding: 15px; }
+    }
+
+    #gameOverModal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .gameover-card {
+      background: var(--card-bg);
+      width: 90%;
+      max-width: 320px;
+      border-radius: 12px;
+      padding: 25px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      text-align: center;
+      position: relative;
+      animation: slideUp 0.3s ease;
+    }
+
+    #gameOverMessage {
+      margin: 0;
+      font-size: 18px;
+      color: var(--primary);
+    }
+
+    #closeGameOverBtn {
+      position: absolute;
+      top: 10px; right: 12px;
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--accent);
+    }
+  </style>
+</head>
+
+<body>
+  <h2>🎮 Tic-Tac-Toe Multiplayer</h2>
+
+  <div id="controls">
+    <input id="name" placeholder="Enter your name" />
+    <div style="display:flex; gap:10px;">
+      <button id="joinBtn">Join Matchmaking</button>
+      <button id="leaderBtn">Leaderboard</button>
+    </div>
+  </div>
+
+  <div id="info"></div>
+  <div id="board"></div>
+  <div id="status"></div>
+
+  <div id="leaderboardModal">
+    <div class="leaderboard-card">
+      <div class="leaderboard-header">
+        <h3>🏅 Leaderboard</h3>
+        <button class="close-btn" onclick="closeLeaderboard()">×</button>
+      </div>
+      <table id="leaderboardTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th>Wins</th>
+            <th>Losses</th>
+            <th>Draws</th>
+            <th>Win%</th>
+            <th>Time Spent</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div style="margin-top:15px;">
+        <button id="playAgainBtn" style="background-color: var(--primary);">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="findingModal">
+    <div class="finding-card">
+      <h3>🔎 Finding a random player...</h3>
+      <div class="spinner"></div>
+      <p>Finding a random player. It usually takes around <b>30 seconds</b>.</p>
+      <button class="cancel-btn" id="cancelFindBtn">Cancel</button>
+    </div>
+  </div>
+
+  <div id="gameOverModal">
+    <div class="gameover-card">
+      <h3 id="gameOverMessage">Game Over</h3>
+      <button class="close-btn" id="closeGameOverBtn">×</button>
+      <div style="margin-top:15px;">
+        <button id="gameOverPlayAgainBtn" style="background-color: var(--primary);">Play Again</button>
+    </div>
+    </div>
+  </div>
+
+  <script>
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    let token = null;
+    let room_id = null;
+    let myMark = null;
+    let boardState = Array(9).fill(null);
+    let myTurn = false;
+
+    const info = document.getElementById("info");
+    const boardEl = document.getElementById("board");
+    const status = document.getElementById("status");
+    const nameInput = document.getElementById("name");
+    const joinBtn = document.getElementById("joinBtn");
+    const lbBtn = document.getElementById("leaderBtn");
+    const leaderboardModal = document.getElementById("leaderboardModal");
+    const findingModal = document.getElementById("findingModal");
+    const cancelFindBtn = document.getElementById("cancelFindBtn");
+    const leaderboardTableBody = document.querySelector("#leaderboardTable tbody");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const gameOverModal = document.getElementById("gameOverModal");
+    const gameOverMessage = document.getElementById("gameOverMessage");
+    const closeGameOverBtn = document.getElementById("closeGameOverBtn");
+
+    function buildBoard(){
+      boardEl.innerHTML = "";
+      for(let i=0;i<9;i++){
+        const c = document.createElement("div");
+        c.className = "cell";
+        if(boardState[i]) {
+          c.classList.add("filled");
+          c.innerText = boardState[i];
+        }
+        c.addEventListener("click", () => onCellClick(i));
+        boardEl.appendChild(c);
+      }
+    }
+
+    function onCellClick(i){
+      if(!room_id) return alert("Join matchmaking first");
+      if(!myTurn) return alert("Not your turn");
+      if(boardState[i]) return alert("Cell occupied");
+      ws.send(JSON.stringify({type:"move", room_id: room_id, token: token, cell: i}));
+    }
+
+    function showGameOver(message, colorVar) {
+      gameOverMessage.innerText = message;
+      gameOverMessage.style.color = colorVar;
+      gameOverModal.style.display = "flex";
+    }
+
+    function hideGameOver() {
+      gameOverModal.style.display = "none";
+
+      token = null;
+      room_id = null;
+      myMark = null;
+      myTurn = false;
+      boardState = Array(9).fill(null);
+      buildBoard();
+
+      status.innerText = "🎯 Game reset. You can start a new match.";
+      status.style.color = "var(--text)";
+      info.innerText = "";
+
+      joinBtn.disabled = false;
+      joinBtn.classList.remove("active");
+    }
+
+    closeGameOverBtn.addEventListener("click", hideGameOver);
+    ws.onopen = () => { status.innerText = "Connected to server ✅"; };
+
+    ws.onmessage = (ev) => {
+      const data = JSON.parse(ev.data);
+      if(data.type === "joined"){
+        token = data.token;
+        info.innerText = `👤 Joined as ${data.name}. Waiting for match...`;
+        joinBtn.classList.remove("active");
+      }
+      if(data.type === "start_game"){
+        hideFindingModal();
+        room_id = data.room_id;
+        myMark = data.mark;
+        boardState = data.board.map(x => x === null ? null : x);
+        myTurn = (data.turn === myMark);
+        if (info.innerText.includes("Waiting for match")) {
+          info.innerText = info.innerText.replace(". Waiting for match...", "");
+        }
+        status.innerText = `Game vs ${data.opponent} • You are ${myMark}. ${myTurn ? "Your turn 🕹️":"Opponent's turn ⏳"}`;
+        buildBoard();
+      } 
+      else if(data.type === "game_update"){
+        boardState = data.board.map(x => x === null ? null : x);
+        myTurn = (data.turn === myMark);
+        buildBoard();
+        if(data.finished){
+          if(data.winner === "DRAW"){
+            status.innerText = "🤝 Game ended in a draw.";
+            status.style.color = "var(--draw)";
+            showGameOver("🤝 Game ended in a draw.", "var(--draw)");
+          } else {
+            const youWon = (data.winner === myMark);
+            status.innerText = (data.winner === myMark ? "🏆 You won!" : "❌ You lost.");
+            status.style.color = (data.winner === myMark ? "var(--win)" : "var(--lose)");
+            showGameOver(youWon ? "🏆 You won!" : "❌ You lost.", youWon ? "var(--win)" : "var(--lose)");
+          }
+        } else {
+          status.innerText = myTurn ? "Your turn 🕹️" : "Opponent's turn ⏳";
+          status.style.color = "var(--text)";
+        }
+      } 
+      else if(data.type === "leaderboard"){
+        populateLeaderboard(data.data);
+        lbBtn.classList.remove("active");
+      }
+    };
+
+    ws.onclose = () => { status.innerText = "Disconnected from server ❌"; };
+
+    joinBtn.addEventListener("click", () => {
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        nameInput.style.borderColor = "var(--lose)";
+        status.innerText = "⚠️ Please enter your name before joining matchmaking.";
+        status.style.color = "var(--lose)";
+        return;
+      }
+
+      nameInput.style.borderColor = "var(--accent)";
+
+      ws.send(JSON.stringify({ type: "join", name: name }));
+      status.innerText = "🔍 Searching for match...";
+      status.style.color = "var(--text)";
+      showFindingModal();
+
+      joinBtn.disabled = true;
+      joinBtn.classList.add("active");
+    });
+
+    cancelFindBtn.addEventListener("click", () => {
+      hideFindingModal();
+      ws.send(JSON.stringify({ type: "cancel_matchmaking" }));
+
+      token = null;
+      room_id = null;
+      myMark = null;
+      myTurn = false;
+      boardState = Array(9).fill(null);
+
+      buildBoard();
+
+      status.innerText = "❌ Matchmaking canceled. You can join again.";
+      status.style.color = "var(--text)";
+      info.innerText = "";
+      joinBtn.disabled = false;
+      joinBtn.classList.remove("active");
+    });
+
+    lbBtn.addEventListener("click", () => {
+      ws.send(JSON.stringify({type:"list_leaderboard"}));
+    });
+
+    function formatTime(seconds) {
+      if (!seconds || seconds <= 0) return "0s";
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+    }
+
+
+    function populateLeaderboard(rows){
+      leaderboardTableBody.innerHTML = "";
+      rows.forEach((r, i) => {
+        const total = r.wins + r.losses + r.draws;
+        const rate = total > 0 ? ((r.wins/total)*100).toFixed(1) + "%" : "-";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="rank">${i+1}</td>
+          <td>${r.player}</td>
+          <td>${r.wins}</td>
+          <td>${r.losses}</td>
+          <td>${r.draws}</td>
+          <td>${rate}</td>
+          <td>${formatTime(r.time_spent || 0)}</td>
+        `;
+        leaderboardTableBody.appendChild(tr);
+      });
+      leaderboardModal.style.display = "flex";
+    }
+
+    function closeLeaderboard(){
+      leaderboardModal.style.display = "none";
+    }
+
+    playAgainBtn.addEventListener("click", () => {
+      closeLeaderboard();
+      startNewMatch();
+    });
+
+    gameOverPlayAgainBtn.addEventListener("click", () => {
+      hideGameOver();
+      startNewMatch();
+    });
+
+    function startNewMatch() {
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        status.innerText = "⚠️ Please enter your name before playing again.";
+        status.style.color = "var(--lose)";
+        nameInput.style.borderColor = "var(--lose)";
+        return false;
+      }
+
+      nameInput.style.borderColor = "var(--accent)";
+      token = null;
+      room_id = null;
+      myMark = null;
+      myTurn = false;
+      boardState = Array(9).fill(null);
+      buildBoard();
+      info.innerText = "";
+      status.innerText = "🎯 Starting a new matchmaking round...";
+      status.style.color = "var(--text)";
+
+      ws.send(JSON.stringify({ type: "join", name: name }));
+      showFindingModal();
+      joinBtn.disabled = true;
+      joinBtn.classList.add("active");
+
+      return true;
+    }
+
+    function showFindingModal(){ findingModal.style.display = "flex"; }
+    function hideFindingModal(){ findingModal.style.display = "none"; }
+    buildBoard();
+
+  </script>
+</body>
+</html>

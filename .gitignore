@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+env/
+*.sqlite3
+*.db
+
+# Docker
+*.log
+*.pid
+
+# MacOS
+.DS_Store
+
+# Node / client (if using npm)
+node_modules/
+
+# Others
+*.env
